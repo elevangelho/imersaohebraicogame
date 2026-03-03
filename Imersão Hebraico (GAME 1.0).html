@@ -2,8 +2,13 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Desafio Imersão Hebraico</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    
+    <title>Imersão Hebraico</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +27,8 @@
             margin: 0;
             overflow: hidden;
             touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         #status-bar {
@@ -72,7 +79,6 @@
             bottom: 0; left: 0;
             border-bottom-left-radius: 20px;
             border-bottom-right-radius: 20px;
-            transition: background 0.3s;
         }
 
         #opcoes-container {
@@ -96,6 +102,7 @@
             text-align: center;
             letter-spacing: 2px;
             transition: 0.2s;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .btn-correto { border-color: #2ecc71 !important; color: #2ecc71 !important; background: rgba(46, 204, 113, 0.1); }
@@ -127,14 +134,13 @@
 
         #lista-erros { width: 85%; max-width: 280px; margin: 15px 0; border-collapse: collapse; font-size: 0.85em; }
         #lista-erros td { border: 1px solid #222; padding: 8px; text-align: center; }
-        #lista-erros th { color: #444; font-weight: normal; font-size: 0.7em; padding-bottom: 5px; }
     </style>
 </head>
 <body>
 
     <div id="overlay-inicio" class="overlay">
         <h2 style="letter-spacing: 4px; margin-bottom: 5px;">DESAFIO IMERSÃO</h2>
-        <h3 style="color: #444; margin-bottom: 35px; font-weight: normal;">ALFABETO COMPLETO</h3>
+        <h3 style="color: #444; margin-bottom: 35px; font-weight: normal;">ALFABETO + VOGAIS</h3>
         <button class="btn-principal" onclick="iniciarTudo()">Iniciar Jogo</button>
     </div>
 
@@ -172,16 +178,18 @@
 
 <script>
     const letras = ["א", "בּ", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "כּ", "כ", "ל", "מ", "נ", "ס", "ע", "פּ", "פ", "צ", "ק", "ר", "שׁ", "שׂ", "ת"];
-    const sonsLetras = ["", "B", "G", "D", "H", "V", "Z", "CH", "T", "Y", "K", "KH", "L", "M", "N", "S", "", "P", "F", "TZ", "K", "R", "SH", "S", "T"];
-    const nekudots = ["ָ", "ֵ", "ִ", "ֹ", "ֻ"]; 
-    const sonsVogais = ["A", "E", "I", "O", "U"];
+    const sonsLetras = ["", "B", "G", "D", "H", "V", "Z", "CH", "T", "Y", "K", "KH", "L", "M", "N", "S", "", "P", "F", "TZ", "Q", "R", "SH", "S", "T"];
+    
+    // Adicionado Hiriq Yod (ִי)
+    const nekudots = ["ָ", "ֵ", "ִ", "ֹ", "ֻ", "וֹ", "וּ", "ְ", "ֲ", "ֱ", "ִי"]; 
+    const sonsVogais = ["A", "E", "I", "O", "U", "O", "U", "E", "A", "E", "I"];
     
     const todosSons = [];
     sonsLetras.forEach(l => sonsVogais.forEach(v => { if (l + v !== "") todosSons.push(l + v); }));
 
     let vidas = 3, pontos = 0, respostaCorreta, timerInterval, bloqueado = false;
     let historicoErros = [];
-    let tempoMaximoAtual = 1000; // 10s
+    let tempoMaximoAtual = 1000;
     let acertosSeguidos = 0;
 
     function iniciarTudo() {
@@ -198,16 +206,36 @@
         const iL = Math.floor(Math.random() * letras.length);
         const iV = Math.floor(Math.random() * nekudots.length);
         
-        respostaCorreta = (letras[iL] === "א" || letras[iL] === "ע") ? sonsVogais[iV] : sonsLetras[iL] + sonsVogais[iV];
-        document.getElementById('letra-display').innerText = letras[iL] + nekudots[iV];
+        let letraFinal;
+        const nekudot = nekudots[iV];
+        const vogalWaw = (nekudot === "וֹ" || nekudot === "וּ");
+        const vogalYod = (nekudot === "ִי");
+
+        let baseSom = (letras[iL] === "א" || letras[iL] === "ע") ? "" : sonsLetras[iL];
+        respostaCorreta = baseSom + sonsVogais[iV];
+        if (respostaCorreta === "") respostaCorreta = sonsVogais[iV];
+
+        // Lógica para evitar duplicação de Waw ou Yod suporte
+        if (vogalWaw) {
+            letraFinal = (letras[iL] === "ו") ? nekudot : letras[iL] + nekudot;
+        } else if (vogalYod) {
+            letraFinal = (letras[iL] === "י") ? nekudot : letras[iL] + nekudot;
+        } else {
+            letraFinal = letras[iL] + nekudot;
+        }
+
+        document.getElementById('letra-display').innerText = letraFinal;
 
         let opcoes = [respostaCorreta];
         while(opcoes.length < 3) {
             let rs = todosSons[Math.floor(Math.random() * todosSons.length)].toUpperCase();
-            if(!opcoes.includes(rs)) opcoes.push(rs);
+            if(!opcoes.includes(rs) && rs !== "") opcoes.push(rs);
         }
         opcoes.sort(() => Math.random() - 0.5);
-        document.querySelectorAll('.opcao-btn').forEach((btn, i) => { btn.innerText = opcoes[i]; btn.className = 'opcao-btn'; });
+        document.querySelectorAll('.opcao-btn').forEach((btn, i) => { 
+            btn.innerText = opcoes[i]; 
+            btn.className = 'opcao-btn'; 
+        });
 
         iniciarTimer();
     }
@@ -221,31 +249,25 @@
             el.classList.add('btn-correto');
             pontos += 10;
             acertosSeguidos++;
-            if (acertosSeguidos >= 5 && tempoMaximoAtual > 200) {
-                tempoMaximoAtual -= 200;
-                acertosSeguidos = 0;
-            }
+            if (acertosSeguidos >= 5 && tempoMaximoAtual > 200) tempoMaximoAtual -= 200;
             atualizarInterface();
             setTimeout(gerarDesafio, 400);
         } else {
             el.classList.add('btn-errado');
-            penalizar("ERRO", el.innerText);
+            penalizar(el.innerText);
         }
     }
 
-    function penalizar(tipo, chute) {
+    function penalizar(chute) {
         vidas--;
         acertosSeguidos = 0;
-        tempoMaximoAtual = 1000; // RETORNA PARA 10 SEGUNDOS AO ERRAR
-        
-        registrarErro(chute || tipo);
+        tempoMaximoAtual = 1000;
+        registrarErro(chute);
         atualizarInterface();
         atualizarVidas();
-
         document.querySelectorAll('.opcao-btn').forEach(b => {
             if(b.innerText === respostaCorreta) b.classList.add('btn-correto');
         });
-
         setTimeout(() => {
             if (vidas <= 0) finalizarJogo();
             else gerarDesafio();
@@ -261,7 +283,7 @@
             if (tempo <= 0) {
                 bloqueado = true;
                 clearInterval(timerInterval);
-                penalizar("TEMPO", "---");
+                penalizar("TEMPO");
             }
         }, 10);
     }
@@ -275,12 +297,7 @@
         document.getElementById('info-combo').innerText = `COMBO: ${acertosSeguidos}/5`;
         const segs = tempoMaximoAtual/100;
         document.getElementById('info-velocidade').innerText = `VELOCIDADE: ${segs}s`;
-        if (tempoMaximoAtual <= 200) {
-            document.getElementById('info-velocidade').innerText = `MODO MESTRE`;
-            document.getElementById('info-velocidade').style.color = "#e74c3c";
-        } else {
-            document.getElementById('info-velocidade').style.color = "#555";
-        }
+        document.getElementById('info-velocidade').style.color = (tempoMaximoAtual <= 200) ? "#e74c3c" : "#555";
     }
 
     function finalizarJogo() {
